@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BACHELOR</title>
+
+    <style>
+
+        /* BASE STYLES & LAYOUT */
+        body {
+            font-family: 'Inter', Arial, sans-serif;
+            text-align: center;
+            background-color: #e0f7fa; /* Light blue background */
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        h1 {
+            color: #00838f;
+        }
+        #game-container {
+            position: relative;
+            width: 345px;
+            margin: 20px auto;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+        }
+        #game {
+            width: 335px;
+            height: 230px;
+            border: 5px solid #6d4c41;
+            position: relative;
+            overflow: hidden;
+            background-image: url("desert.jpg");
+            background-size: 335px 100%;
+            background-repeat: repeat-x;
+            animation: backgroundSlide 0.6s linear infinite;
+        }
+        @keyframes backgroundSlide {
+            from { background-position: 0 0; }
+            to { background-position: -335px 0; }
+        }
+
+        /* DINO & JUMP */
+        #dino-img {
+            width: 83px;
+            height: 93px;
+            position: absolute;
+            bottom: -10px;
+            left: 20px;
+            transition: bottom 0.8s;
+            z-index: 10;
+        }
+        /* Hard mode styles kept but unused by JS */
+        .hard-mode-dino {
+            height: 30px !important;
+            width: 50px !important;
+            bottom: 0px !important;
+        }
+
+        .jump {
+            animation: jump 0.6s ease-out; /* Match JUMP_DURATION 600ms */
+        }
+        
+        @keyframes jump {
+            0% { bottom: 0px; }
+            70% { bottom: 150px; } 
+            100% { bottom: 0px; }
+        }
+
+        /* CACTUS & NAME */
+        #cactus {
+            width: 20px;
+            height: 30px;
+            background-color: #4CAF50;
+            position: absolute;
+            bottom: 0px;
+            left: 500px;
+            animation: slide 0.9s linear infinite; /* Base speed */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            border-radius: 5px 5px 0 0;
+            box-shadow: 0 0 0 1px #388E3C;
+        }
+        #cactus-name {
+            position: absolute;
+            top: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            font-size: 0.8em;
+            font-weight: 800;
+            color: #333;
+            padding: 2px 5px;
+            background-color: #FFEB3B;
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            z-index: 5;
+        }
+        /* Hard mode styles kept but unused by JS */
+        .flying-cactus {
+            bottom: 70px !important;
+        }
+        @keyframes slide {
+            0% { left: 500px; }
+            100% { left: -20px; }
+        }
+
+        /* UI ELEMENTS */
+        #score, #level-display {
+            position: absolute;
+            top: 10px;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+            z-index: 10;
+            background: rgba(255, 255, 255, 0.7);
+            padding: 5px 10px;
+            border-radius: 5px;
+        }
+        #score { right: 10px; }
+        #level-display { left: 10px; color: #d32f2f; }
+        #controls {
+            margin: 20px auto;
+            width: 350px;
+            display: flex;
+            justify-content: space-around;
+        }
+        .control-btn {
+            padding: 12px 20px;
+            cursor: pointer;
+            font-size: 1em;
+            border: none;
+            border-radius: 8px;
+            transition: all 0.2s;
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        #autoBtn { background-color: #4CAF50; color: white; }
+        #manualBtn { background-color: #2196F3; color: white; }
+        #autoBtn:hover { background-color: #45a049; }
+        #manualBtn:hover { background-color: #0b7dda; }
+
+        /* === GENERAL OVERLAY STYLES (Game Over, Level Up, Graduation) === */
+        .overlay-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            border-radius: 12px;
+            color: white;
+        }
+        .overlay-screen h2 {
+            margin-top: 0;
+            font-size: 2em;
+        }
+        .overlay-screen p {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin: 5px 0;
+        }
+        .overlay-screen img {
+            width: 120px;
+            height: 120px;
+            margin-bottom: 20px;
+            border-radius: 50%;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+        }
+        
+        /* LEVEL UP SCREEN SPECIFIC */
+        #levelUpScreen h2 {
+            color: #FFEB3B;
+            animation: pulse 1.5s infinite;
+        }
+        #proceedBtn {
+            cursor: pointer;
+            background-color: #00bcd4; /* Cyan */
+            color: white;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 8px;
+            transition: background-color 0.2s;
+            margin-top: 20px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+        }
+        #proceedBtn:hover { background-color: #00acc1; }
+
+        /* GRADUATION SCREEN SPECIFIC */
+        #graduationScreen h2 {
+            color: #8bc34a; /* Light Green */
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        #graduationScreen img {
+            width: 150px;
+            height: 150px;
+        }
+        
+        #graduationButtons {
+            display: flex;
+            gap: 20px;
+            margin-top: 25px;
+        }
+        #spillOverBtn {
+            cursor: pointer;
+            background-color: #00acc1; /* Cyan for Spill Over */
+            color: white;
+            padding: 15px 35px;
+            font-size: 1.2em;
+            border: none;
+            border-radius: 8px;
+            transition: background-color 0.2s;
+            box-shadow: 0 6px 12px rgba(0, 172, 193, 0.6);
+        }
+        #spillOverBtn:hover { background-color: #00838f; }
+
+        #graduationRestartBtn {
+            cursor: pointer;
+            background-color: #ff5722; /* Deep Orange "Restart" */
+            color: white;
+            padding: 15px 35px;
+            font-size: 1.2em;
+            border: none;
+            border-radius: 8px;
+            transition: background-color 0.2s;
+            box-shadow: 0 6px 12px rgba(255, 87, 34, 0.6);
+        }
+        #graduationRestartBtn:hover { background-color: #f4511e; }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <h1>BACHELOR</h1>
+    <div id="controls">
+        <button id="manualBtn" class="control-btn">Manual Mode</button>
+        <button id="autoBtn" class="control-btn">Auto Mode</button>
+    </div>
+    <div id="game-container">
+        <div id="game">
+            <img id="dino-img" src="dino.gif" alt="Dinosaur Runner" onerror="this.onerror=null;this.src='https://placehold.co/83x93/546E7A/ffffff?text=DINO';" />
+            <div id="cactus">
+                <div id="cactus-name"></div>
+            </div>
+            
+            <div id="level-display">Level 1</div>
+            <div id="score">Score: 0</div>
+
+            <div id="gameOverScreen" class="overlay-screen">
+                <img src="dino2.gif" alt="Game Over Dino" onerror="this.onerror=null;this.src='https://placehold.co/120x120/795548/ffffff?text=RIP';" />
+                <h2 style="color: #FFEB3B;">GAME OVER</h2>
+                <p id="crashMessage"></p> <p id="finalScoreDisplay"></p>
+                <button id="restartBtn" class="control-btn" style="background-color: #ff9800;">RESTART</button>
+            </div>
+
+            <div id="levelUpScreen" class="overlay-screen">
+                <h2>LEVEL COMPLETE!</h2>
+                <p id="levelCompleteMessage"></p>
+                <button id="proceedBtn">PROCEED TO NEXT LEVEL</button>
+            </div>
+
+            <div id="graduationScreen" class="overlay-screen">
+                <h2 style="color: #FFEB3B;">CONGRATULATIONS!</h2>
+                <h3 style="color: #8bc34a; margin-top: 0;">YOU HAVE GRADUATED SUCCESSFULLY!</h3>
+                <img src="dno.png" alt="Graduation Celebration" onerror="this.onerror=null;this.src='https://placehold.co/150x150/8BC34A/ffffff?text=GRAD';" />
+                
+                <div id="graduationButtons">
+                    <button id="spillOverBtn">SPILL OVER (Continue)</button>
+                    <button id="graduationRestartBtn">RESTART (Level 1)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        // JAVASCRIPT LOGIC
+        const dino = document.getElementById('dino-img');
+        const cactus = document.getElementById('cactus');
+        const cactusName = document.getElementById('cactus-name');
+        const game = document.getElementById('game');
+        const scoreDisplay = document.getElementById('score');
+        const levelDisplay = document.getElementById('level-display');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const levelUpScreen = document.getElementById('levelUpScreen');
+        const graduationScreen = document.getElementById('graduationScreen');
+        const finalScoreDisplay = document.getElementById('finalScoreDisplay');
+        const crashMessage = document.getElementById('crashMessage'); // New Element
+        const levelCompleteMessage = document.getElementById('levelCompleteMessage');
+        const restartBtn = document.getElementById('restartBtn');
+        const proceedBtn = document.getElementById('proceedBtn');
+        const spillOverBtn = document.getElementById('spillOverBtn'); // New Button
+        const graduationRestartBtn = document.getElementById('graduationRestartBtn');
+
+        const CACTUS_NAMES = [
+            "Aliyu Bade", "Audu Mabu", "Adam Saleh", "Scenario", "Barah", 
+            "Peter Z", "Yau Nuhu", "Idi Muhd", "Bashir", "Mahdi", "Baba", "Musa Machina"
+        ];
+
+        // --- GAME STATE ---
+        const GAME_CONFIG = {
+            // Level: [Score Goal, Cactus Speed (s), Background Speed (s)]
+            // New level thresholds: 200, 600, 1000
+            1: [200, 1.5, 0.6],
+            2: [600, 1.2, 0.5],
+            3: [1000, 0.9, 0.4],
+            4: [Infinity, 0.8, 0.35] // Level 4 is the final stage before "Spill Over"
+        };
+        const MAX_LEVEL = 4; // Define the last structured level
+
+        const JUMP_DURATION = 600; 
+
+        let currentLevel = 1;
+        let score = 0;
+        let isRunning = false;
+        let isDead = false;
+        let isAutoMode = false;
+        let lastModeWasAuto = false;
+        let isJumping = false; 
+        let checkDeadInterval;
+        let scoreInterval;
+        let lastCactusName = ""; // New variable to store the crashing cactus name
+
+        // --- Core Game Functions ---
+        function setNewCactusName() {
+            const randomIndex = Math.floor(Math.random() * CACTUS_NAMES.length);
+            lastCactusName = CACTUS_NAMES[randomIndex]; // Store the new name
+            cactusName.innerText = lastCactusName;
+        }
+
+        function applyDifficulty() {
+            const config = GAME_CONFIG[currentLevel];
+            if (!config) return;
+
+            const [, cactusSpeed, bgSpeed] = config;
+
+            // Apply level speed
+            cactus.style.animationDuration = `${cactusSpeed}s`;
+            game.style.animationDuration = `${bgSpeed}s`;
+
+            // No hard mode: ensure no hard mode CSS classes are present
+            dino.classList.remove('hard-mode-dino');
+            cactus.classList.remove('flying-cactus');
+        }
+        
+        function checkLevelUp() {
+            const config = GAME_CONFIG[currentLevel];
+            if (!config) return; 
+            const targetScore = config[0];
+
+            if (score >= targetScore) {
+                stopGameLoop();
+                isRunning = false;
+                
+                // Final Graduation Check (when score reaches Level 4's goal, or if score is > 1000 and currentLevel is 4)
+                if (currentLevel === MAX_LEVEL || (currentLevel === MAX_LEVEL - 1 && score >= targetScore)) {
+                    graduationScreen.style.display = 'flex';
+                } else {
+                    // Level Up Screen
+                    levelCompleteMessage.innerText = `You reached a score of ${targetScore}!`;
+                    levelUpScreen.style.display = 'flex';
+                }
+            } else {
+                applyDifficulty();
+            }
+        }
+
+        function startGameLoop() {
+            if (isRunning) return;
+
+            isRunning = true;
+            isDead = false;
+            isJumping = false; 
+
+            game.style.animationPlayState = 'running';
+            cactus.style.animationPlayState = 'running';
+
+            // Reset cactus position and name for a fresh start/level
+            cactus.style.animation = 'none';
+            void cactus.offsetWidth;
+            cactus.style.animation = `slide ${GAME_CONFIG[currentLevel][1]}s linear infinite`; 
+            setNewCactusName();
+
+
+            scoreInterval = setInterval(() => {
+                score++;
+                scoreDisplay.innerText = `Score: ${score}`;
+                checkLevelUp();
+            }, 100);
+
+            checkDeadInterval = setInterval(gameLoop, 10);
+            levelDisplay.innerText = `Level ${currentLevel}`;
+        }
+
+        function stopGameLoop() {
+            isRunning = false;
+            
+            clearInterval(scoreInterval);
+            clearInterval(checkDeadInterval);
+            game.style.animationPlayState = 'paused';
+            cactus.style.animationPlayState = 'paused';
+        }
+
+        function resetGame(startLevel = 1) {
+            // Hide all overlays
+            gameOverScreen.style.display = 'none';
+            levelUpScreen.style.display = 'none';
+            graduationScreen.style.display = 'none';
+
+            // Reset state
+            currentLevel = startLevel;
+            score = 0;
+            isDead = false;
+            isJumping = false; 
+
+            scoreDisplay.innerText = `Score: 0`;
+
+            applyDifficulty(); // Set base speed for the starting level
+            startGameLoop();
+        }
+
+        function proceedToNextLevel() {
+            currentLevel++;
+
+            if (currentLevel > MAX_LEVEL) {
+                 // Should be caught by graduation check, but this prevents error
+                currentLevel = MAX_LEVEL; 
+            }
+
+            isJumping = false; 
+
+            levelUpScreen.style.display = 'none';
+            levelDisplay.innerText = `Level ${currentLevel}`;
+            
+            // Start the next level
+            applyDifficulty();
+            startGameLoop();
+        }
+        
+        function spillOver() {
+            // Continues the game from the current score and max level speed (Level 4)
+            graduationScreen.style.display = 'none';
+            currentLevel = MAX_LEVEL; // Keep at the final level
+            applyDifficulty();
+            startGameLoop();
+        }
+
+
+        // --- Game Logic ---
+        
+        function jump() {
+            if (isJumping || isDead || !isRunning) return;
+
+            isJumping = true;
+            dino.classList.add('jump');
+
+            setTimeout(() => {
+                dino.classList.remove('jump');
+                isJumping = false;
+            }, JUMP_DURATION);
+        }
+
+        function setAutoMode() {
+            isAutoMode = true;
+            lastModeWasAuto = true;
+            resetGame();
+        }
+
+        function setManualMode() {
+            isAutoMode = false;
+            lastModeWasAuto = false;
+            resetGame();
+        }
+
+        function gameLoop() {
+            if (isDead || !isRunning) return;
+
+            let dinoRect = dino.getBoundingClientRect();
+            let cactusRect = cactus.getBoundingClientRect();
+            let gameRect = game.getBoundingClientRect();
+
+            let dinoBottom = dinoRect.bottom - gameRect.top;
+            let dinoRight = dinoRect.right - gameRect.left;
+            let dinoLeft = dinoRect.left - gameRect.left;
+
+            let cactusLeft = cactusRect.left - gameRect.left;
+            let cactusRight = cactusRect.right - gameRect.left;
+            let cactusTop = cactusRect.top - gameRect.top;
+
+            // 1. Horizontal Overlap
+            let horizontalOverlap = (dinoLeft < cactusRight && dinoRight > cactusLeft);
+            // 2. Vertical Overlap
+            let verticalOverlap = (dinoBottom > cactusTop);
+
+            if (horizontalOverlap && verticalOverlap) {
+                stopGameLoop();
+                isDead = true;
+                
+                // *** CRASH MESSAGE CHANGE ***
+                crashMessage.innerText = `You have carry over by: ${lastCactusName}!`; 
+                finalScoreDisplay.innerText = `Final Score: ${score} (Level: ${currentLevel})`;
+                gameOverScreen.style.display = 'flex';
+                return;
+            }
+            
+            // Auto Mode AI
+            if (isAutoMode) {
+                const currentSpeed = parseFloat(cactus.style.animationDuration) || 1.5;
+                
+                // Adjusted Jump Threshold for Earlier Jump
+                const JUMP_THRESHOLD_START = 150; 
+                const JUMP_THRESHOLD_END = 20;
+
+                let distance = cactusLeft - dinoLeft;
+
+                if (distance > JUMP_THRESHOLD_END && distance < JUMP_THRESHOLD_START && !isJumping) {
+                    jump();
+                }
+            }
+        }
+
+        // --- Event Listeners and Initialization ---
+
+        // Controls
+        document.getElementById('autoBtn').addEventListener('click', setAutoMode);
+        document.getElementById('manualBtn').addEventListener('click', setManualMode);
+
+        // Restart/Proceed buttons
+        restartBtn.addEventListener('click', () => {
+            // Restart button on Game Over screen starts new game (either Auto or Manual mode)
+            if (lastModeWasAuto) { setAutoMode(); } else { setManualMode(); }
+        });
+
+        graduationRestartBtn.addEventListener('click', () => {
+            // Restart button on Graduation screen always starts Level 1 (Manual mode by default)
+            setManualMode(); 
+        });
+        
+        spillOverBtn.addEventListener('click', spillOver); // New Spill Over handler
+
+        proceedBtn.addEventListener('click', proceedToNextLevel);
+
+        // Jump handler (Manual Mode)
+        function handleJump(event) {
+            if (!isAutoMode && !isDead && (event.code === 'Space' || event.code === 'ArrowUp')) {
+                event.preventDefault();
+                jump();
+            }
+        }
+
+        document.addEventListener('keydown', handleJump);
+        document.addEventListener('click', (event) => {
+            if (!isAutoMode && !isDead && isRunning && !event.target.closest('#controls')) {
+                jump();
+            }
+        });
+
+        // Initialize the game in Manual Mode on load
+        setManualMode();
+    </script>
+</body>
+</html>
